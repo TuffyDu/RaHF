@@ -1,8 +1,3 @@
-"""
-https://github.com/Coisini-Glenda/DALNet-WSE/tree/main
-A Dual-Attention Learning Network with Word and Sentence Embedding for Medical Visual Question Answering 2023
-IEEE Transactions on Medical Imaging
-"""
 
 import torch
 from torch import nn
@@ -40,7 +35,7 @@ class MultiHeadedSelfAttention(nn.Module):
         self.attend = nn.Softmax(dim=-1)
         self.dropout = nn.Dropout(config['model']['ConGuIFEs']['dropout'])
 
-        # self.to_qkv1 = nn.Linear(config.hidden_size, config.hidden_size * 3, bias=False)
+
         self.proj_q = nn.Linear(config['model']['ConGuIFEs']['hidden_size'],
                                 config['model']['ConGuIFEs']['hidden_size'], bias=False)
         self.proj_k = nn.Linear(config['model']['ConGuIFEs']['hidden_size'],
@@ -67,40 +62,32 @@ class MultiHeadedSelfAttention(nn.Module):
 class ConGuIFE(nn.Module):
     def __init__(self, config):
         super(ConGuIFE, self).__init__()
-        '''
-        DAL左边
-        '''
         self.attention_left = MultiHeadedSelfAttention(config)
         self.norm = nn.LayerNorm(config['model']['ConGuIFEs']['hidden_size'], eps=1e-12)
 
         self.co_attention_left = MultiHeadedSelfAttention(config)
         self.FFN_left = FeedForward(config)
 
-        # '''
-        # DAL右边
-        # '''
-        # self.attention_right = MultiHeadedSelfAttention(config)
-        # self.co_attention_right = MultiHeadedSelfAttention(config)
-        # self.FFN_right = FeedForward(config)
+
+
+
+
+
+
 
     def forward(self, x, y, x_mask, y_mask):
-        """
-        x: Image feature
-        y: Question feature
-        """
         x = self.norm(x + self.attention_left(x, x, x, x_mask))
-        # y = self.norm(y + self.attention_right(y, y, y, y_mask))
 
-        # 协同注意力计算
+
+
         x = self.norm(x + self.co_attention_left(x, y, y, y_mask))
-        # y = self.norm(y + self.co_attention_right(y, x, x, x_mask))
+
 
         x = self.norm(x + self.FFN_left(x))
-        # y = self.norm(y + self.FFN_right(y))
-        # return x, y
+
+
         return x
 
-"Content-Guided Image Feature Extraction Module(CGIFE)"
 class ConGuIFEs(nn.Module):
     def __init__(self, config):
         super(ConGuIFEs, self).__init__()
@@ -110,5 +97,5 @@ class ConGuIFEs(nn.Module):
     def forward(self, x, y, x_mask, y_mask):
         for i in range(self.num_layers):
             x = self.conguiif[i](x, y, x_mask, y_mask)
-        # return torch.cat([x, y], dim=1)
+
         return x

@@ -2,15 +2,12 @@ import cv2
 import numpy as np
 
 
-## aug functions
+
 def identity_func(img):
     return img
 
 
 def autocontrast_func(img, cutoff=0):
-    '''
-        same output as PIL.ImageOps.autocontrast
-    '''
     n_bins = 256
 
     def tune_channel(ch):
@@ -41,10 +38,6 @@ def autocontrast_func(img, cutoff=0):
 
 
 def equalize_func(img):
-    '''
-        same output as PIL.ImageOps.equalize
-        PIL's implementation is different from cv2.equalize
-    '''
     n_bins = 256
 
     def tune_channel(ch):
@@ -64,9 +57,6 @@ def equalize_func(img):
 
 
 def rotate_func(img, degree, fill=(0, 0, 0)):
-    '''
-    like PIL, rotate by degree, not radians
-    '''
     H, W = img.shape[0], img.shape[1]
     center = W / 2, H / 2
     M = cv2.getRotationMatrix2D(center, degree, 1)
@@ -75,9 +65,6 @@ def rotate_func(img, degree, fill=(0, 0, 0)):
 
 
 def solarize_func(img, thresh=128):
-    '''
-        same output as PIL.ImageOps.posterize
-    '''
     table = np.array([el if el < thresh else 255 - el for el in range(256)])
     table = table.clip(0, 255).astype(np.uint8)
     out = table[img]
@@ -98,9 +85,6 @@ def color_func(img, factor):
 
 
 def contrast_func(img, factor):
-    """
-        same output as PIL.ImageEnhance.Contrast
-    """
     mean = np.sum(np.mean(img, axis=(0, 1)) * np.array([0.114, 0.587, 0.299]))
     table = np.array([(
         el - mean) * factor + mean
@@ -111,19 +95,12 @@ def contrast_func(img, factor):
 
 
 def brightness_func(img, factor):
-    '''
-        same output as PIL.ImageEnhance.Contrast
-    '''
     table = (np.arange(256, dtype=np.float32) * factor).clip(0, 255).astype(np.uint8)
     out = table[img]
     return out
 
 
 def sharpness_func(img, factor):
-    '''
-    The differences the this result and PIL are all on the 4 boundaries, the center
-    areas are same
-    '''
     kernel = np.ones((3, 3), dtype=np.float32)
     kernel[1][1] = 5
     kernel /= 13
@@ -148,9 +125,6 @@ def shear_x_func(img, factor, fill=(0, 0, 0)):
 
 
 def translate_x_func(img, offset, fill=(0, 0, 0)):
-    '''
-        same output as PIL.Image.transform
-    '''
     H, W = img.shape[0], img.shape[1]
     M = np.float32([[1, 0, -offset], [0, 1, 0]])
     out = cv2.warpAffine(img, M, (W, H), borderValue=fill, flags=cv2.INTER_LINEAR).astype(np.uint8)
@@ -158,9 +132,6 @@ def translate_x_func(img, offset, fill=(0, 0, 0)):
 
 
 def translate_y_func(img, offset, fill=(0, 0, 0)):
-    '''
-        same output as PIL.Image.transform
-    '''
     H, W = img.shape[0], img.shape[1]
     M = np.float32([[1, 0, 0], [0, 1, -offset]])
     out = cv2.warpAffine(img, M, (W, H), borderValue=fill, flags=cv2.INTER_LINEAR).astype(np.uint8)
@@ -168,9 +139,6 @@ def translate_y_func(img, offset, fill=(0, 0, 0)):
 
 
 def posterize_func(img, bits):
-    '''
-        same output as PIL.ImageOps.posterize
-    '''
     out = np.bitwise_and(img, np.uint8(255 << (8 - bits)))
     return out
 
@@ -195,7 +163,7 @@ def cutout_func(img, pad_size, replace=(0, 0, 0)):
     return out
 
 
-### level to args
+
 def enhance_level_to_args(MAX_LEVEL):
     def level_to_args(level):
         return ((level / MAX_LEVEL) * 1.8 + 0.1,)
@@ -305,7 +273,7 @@ class RandomAugment(object):
         self.M = M
         self.isPIL = isPIL
         if augs:
-            self.augs = augs       
+            self.augs = augs
         else:
             self.augs = list(arg_dict.keys())
 
@@ -315,13 +283,13 @@ class RandomAugment(object):
 
     def __call__(self, img):
         if self.isPIL:
-            img = np.array(img)            
+            img = np.array(img)
         ops = self.get_random_ops()
         for name, prob, level in ops:
             if np.random.random() > prob:
                 continue
             args = arg_dict[name](level)
-            img = func_dict[name](img, *args) 
+            img = func_dict[name](img, *args)
         return img
 
 

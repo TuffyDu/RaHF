@@ -1,22 +1,17 @@
-# coding=utf-8
-# Copyright 2021 The UCLA NLP Authors and The HuggingFace Inc. team. All rights reserved.
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
-"""
-Project: RaHF
------
-Anonymous code release for peer review.
-"""
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import math
 from dataclasses import dataclass
 from typing import Optional, Tuple, Union
@@ -64,7 +59,7 @@ VISUAL_BERT_PRETRAINED_MODEL_ARCHIVE_LIST = [
     "uclanlp/visualbert-nlvr2",
     "uclanlp/visualbert-nlvr2-pre",
     "uclanlp/visualbert-nlvr2-coco-pre"
-    # See all VisualBERT models at https://huggingface.co/models?filter=visual_bert
+
 ]
 
 
@@ -117,7 +112,7 @@ class SceneToTextAttentionLayer(nn.Module):
         super(SceneToTextAttentionLayer, self).__init__()
         self.scene_projection = nn.Linear(
             scene_dim, text_dim
-        )  # Project scene features to text dimension
+        )
 
         self.cross_attention = MultiHeadAttention(
             text_dim, heads=4, dropout_rate=dropout_rate
@@ -132,12 +127,12 @@ class SceneToTextAttentionLayer(nn.Module):
         self.dropout = nn.Dropout(dropout_rate)
 
     def forward(self, text, scene):
-        # Project scene embeddings to the dimensionality of text embeddings
+
         scene_projected = self.scene_projection(scene)
 
         attended_text = self.cross_attention(scene_projected, scene_projected, text)
         attended_text = self.dropout(attended_text)
-        attended_text = self.layer_norm1(attended_text + text)  # Residual connection
+        attended_text = self.layer_norm1(attended_text + text)
 
         self_attended_text = self.self_attention(
             attended_text, attended_text, attended_text
@@ -145,7 +140,7 @@ class SceneToTextAttentionLayer(nn.Module):
         self_attended_text = self.dropout(self_attended_text)
         self_attended_text = self.layer_norm2(
             self_attended_text + attended_text
-        )  # Residual connection
+        )
 
         return self_attended_text
 
@@ -155,7 +150,7 @@ class TextToSceneAttentionLayer(nn.Module):
         super(TextToSceneAttentionLayer, self).__init__()
         self.text_projection = nn.Linear(
             text_dim, scene_dim
-        )  # Project scene features to text dimension
+        )
 
         self.cross_attention = MultiHeadAttention(
             scene_dim, heads=3, dropout_rate=dropout_rate
@@ -170,12 +165,12 @@ class TextToSceneAttentionLayer(nn.Module):
         self.dropout = nn.Dropout(dropout_rate)
 
     def forward(self, text, scene):
-        # Project scene embeddings to the dimensionality of text embeddings
+
         text_projected = self.text_projection(text)
 
         attended_scene = self.cross_attention(text_projected, text_projected, scene)
         attended_scene = self.dropout(attended_scene)
-        attended_scene = self.layer_norm1(attended_scene + scene)  # Residual connection
+        attended_scene = self.layer_norm1(attended_scene + scene)
 
         self_attended_scene = self.self_attention(
             attended_scene, attended_scene, attended_scene
@@ -183,13 +178,12 @@ class TextToSceneAttentionLayer(nn.Module):
         self_attended_scene = self.dropout(self_attended_scene)
         self_attended_scene = self.layer_norm2(
             self_attended_scene + attended_scene
-        )  # Residual connection
+        )
 
         return self_attended_scene
 
 
 class VisualBertEmbeddings(nn.Module):
-    """Construct the embeddings from word, position and token_type embeddings and visual embeddings."""
 
     def __init__(self, config):
         super().__init__()
@@ -205,27 +199,27 @@ class VisualBertEmbeddings(nn.Module):
 
         self.scene_text_layers = nn.ModuleList(
             [
-                # SceneToTextAttentionLayer(scene_dim=18, text_dim=1024, dropout_rate=0.1)
+
                 TextToSceneAttentionLayer(scene_dim=18, text_dim=1024, dropout_rate=0.1)
                 for _ in range(2)
             ]
         )
 
-        # self.LayerNorm is not snake-cased to stick with TensorFlow model variable name and be able to load
-        # any TensorFlow checkpoint file
+
+
 
         self.LayerNorm = nn.LayerNorm(config.hidden_size, eps=config.layer_norm_eps)
         self.dropout = nn.Dropout(config.hidden_dropout_prob)
 
-        # position_ids (1, len position emb) is contiguous in memory and exported when serialized
+
         self.register_buffer(
             "position_ids",
             torch.arange(config.max_position_embeddings).expand((1, -1)),
             persistent=False,
         )
 
-        # For Visual Features
-        # Token type and position embedding for image features
+
+
         self.visual_token_type_embeddings = nn.Embedding(
             config.type_vocab_size, config.hidden_size
         )
@@ -277,14 +271,14 @@ class VisualBertEmbeddings(nn.Module):
 
         embeddings = inputs_embeds + token_type_embeddings
 
-        # Absolute Position Embeddings
+
         position_embeddings = self.position_embeddings(position_ids)
         embeddings += position_embeddings
-        # append scene knowledge into text
+
         scene_embs = visual_embeds[:, :, :18]
 
         for layer in self.scene_text_layers:
-            # embeddings = layer(embeddings, scene_embs)
+
             scene_embs = layer(embeddings, scene_embs)
 
         visual_embeds = torch.cat([visual_embeds[:, :, 18:], scene_embs], -1)
@@ -304,15 +298,15 @@ class VisualBertEmbeddings(nn.Module):
 
             if image_text_alignment is not None:
                 exit()
-                # image_text_alignment = Batch x image_length x alignment_number.
-                # Each element denotes the position of the word corresponding to the image feature. -1 is the padding value.
+
+
 
                 dtype = token_type_embeddings.dtype
                 image_text_alignment_mask = (image_text_alignment != -1).long()
-                # Get rid of the -1.
+
                 image_text_alignment = image_text_alignment_mask * image_text_alignment
 
-                # Batch x image_length x alignment length x dim
+
                 visual_position_embeddings = self.position_embeddings(
                     image_text_alignment
                 )
@@ -321,7 +315,7 @@ class VisualBertEmbeddings(nn.Module):
                 ).unsqueeze(-1)
                 visual_position_embeddings = visual_position_embeddings.sum(2)
 
-                # We want to averge along the alignment_number dimension.
+
                 image_text_alignment_mask = image_text_alignment_mask.to(
                     dtype=dtype
                 ).sum(2)
@@ -329,7 +323,7 @@ class VisualBertEmbeddings(nn.Module):
                 if (image_text_alignment_mask == 0).sum() != 0:
                     image_text_alignment_mask[
                         image_text_alignment_mask == 0
-                    ] = 1  # Avoid divide by zero error
+                    ] = 1
                     logger.warning(
                         "Found 0 values in `image_text_alignment_mask`. Setting them to 1 to avoid divide-by-zero"
                         " error."
@@ -344,7 +338,7 @@ class VisualBertEmbeddings(nn.Module):
                     device=visual_embeds.device,
                 )
 
-                # When fine-tuning the detector , the image_text_alignment is sometimes padded too long.
+
                 if visual_position_embeddings.size(1) != visual_embeds.size(1):
                     if visual_position_embeddings.size(1) < visual_embeds.size(1):
                         raise ValueError(
@@ -425,22 +419,22 @@ class VisualBertSelfAttention(nn.Module):
 
         query_layer = self.transpose_for_scores(mixed_query_layer)
 
-        # Take the dot product between "query" and "key" to get the raw attention scores.
+
         attention_scores = torch.matmul(query_layer, key_layer.transpose(-1, -2))
 
         attention_scores = attention_scores / math.sqrt(self.attention_head_size)
         if attention_mask is not None:
-            # Apply the attention mask is (precomputed for all layers in VisualBertSelfAttentionModel forward() function)
+
             attention_scores = attention_scores + attention_mask
 
-        # Normalize the attention scores to probabilities.
+
         attention_probs = nn.functional.softmax(attention_scores, dim=-1)
 
-        # This is actually dropping out entire tokens to attend to, which might
-        # seem a bit unusual, but is taken from the original Transformer paper.
+
+
         attention_probs = self.dropout(attention_probs)
 
-        # Mask heads if we want to
+
         if head_mask is not None:
             attention_probs = attention_probs * head_mask
 
@@ -457,7 +451,7 @@ class VisualBertSelfAttention(nn.Module):
         return outputs
 
 
-# Copied from transformers.models.bert.modeling_bert.BertSelfOutput with Bert->VisualBert
+
 class VisualBertSelfOutput(nn.Module):
     def __init__(self, config):
         super().__init__()
@@ -491,13 +485,13 @@ class VisualBertAttention(nn.Module):
             self.pruned_heads,
         )
 
-        # Prune linear layers
+
         self.self.query = prune_linear_layer(self.self.query, index)
         self.self.key = prune_linear_layer(self.self.key, index)
         self.self.value = prune_linear_layer(self.self.value, index)
         self.output.dense = prune_linear_layer(self.output.dense, index, dim=1)
 
-        # Update hyper params and store pruned heads
+
         self.self.num_attention_heads = self.self.num_attention_heads - len(heads)
         self.self.all_head_size = (
             self.self.attention_head_size * self.self.num_attention_heads
@@ -520,11 +514,11 @@ class VisualBertAttention(nn.Module):
         attention_output = self.output(self_outputs[0], hidden_states)
         outputs = (attention_output,) + self_outputs[
             1:
-        ]  # add attentions if we output them
+        ]
         return outputs
 
 
-# Copied from transformers.models.bert.modeling_bert.BertIntermediate with Bert->VisualBert
+
 class VisualBertIntermediate(nn.Module):
     def __init__(self, config):
         super().__init__()
@@ -540,7 +534,7 @@ class VisualBertIntermediate(nn.Module):
         return hidden_states
 
 
-# Copied from transformers.models.bert.modeling_bert.BertOutput with Bert->VisualBert
+
 class VisualBertOutput(nn.Module):
     def __init__(self, config):
         super().__init__()
@@ -583,7 +577,7 @@ class VisualBertLayer(nn.Module):
 
         outputs = self_attention_outputs[
             1:
-        ]  # add self attentions if we output attention weights
+        ]
 
         layer_output = apply_chunking_to_forward(
             self.feed_forward_chunk,
@@ -627,7 +621,7 @@ class VisualBertLayer_cross_attn(nn.Module):
 
         outputs = self_attention_outputs[
             1:
-        ]  # add self attentions if we output attention weights
+        ]
 
         layer_output = apply_chunking_to_forward(
             self.feed_forward_chunk,
@@ -715,7 +709,7 @@ class VisualBertEncoder(nn.Module):
         )
 
 
-# Copied from transformers.models.bert.modeling_bert.BertPooler with Bert->VisualBert
+
 class VisualBertPooler(nn.Module):
     def __init__(self, config):
         super().__init__()
@@ -723,15 +717,15 @@ class VisualBertPooler(nn.Module):
         self.activation = nn.Tanh()
 
     def forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
-        # We "pool" the model by simply taking the hidden state corresponding
-        # to the first token.
+
+
         first_token_tensor = hidden_states[:, 0]
         pooled_output = self.dense(first_token_tensor)
         pooled_output = self.activation(pooled_output)
         return pooled_output
 
 
-# Copied from transformers.models.bert.modeling_bert.BertPredictionHeadTransform with Bert->VisualBert
+
 class VisualBertPredictionHeadTransform(nn.Module):
     def __init__(self, config):
         super().__init__()
@@ -749,19 +743,19 @@ class VisualBertPredictionHeadTransform(nn.Module):
         return hidden_states
 
 
-# Copied from transformers.models.bert.modeling_bert.BertLMPredictionHead with Bert->VisualBert
+
 class VisualBertLMPredictionHead(nn.Module):
     def __init__(self, config):
         super().__init__()
         self.transform = VisualBertPredictionHeadTransform(config)
 
-        # The output weights are the same as the input embeddings, but there is
-        # an output-only bias for each token.
+
+
         self.decoder = nn.Linear(config.hidden_size, config.vocab_size, bias=False)
 
         self.bias = nn.Parameter(torch.zeros(config.vocab_size))
 
-        # Need a link between the two variables so that the bias is correctly resized with `resize_token_embeddings`
+
         self.decoder.bias = self.bias
 
     def forward(self, hidden_states):
@@ -770,7 +764,7 @@ class VisualBertLMPredictionHead(nn.Module):
         return hidden_states
 
 
-# Copied from transformers.models.bert.modeling_bert.BertPreTrainingHeads with Bert->VisualBert
+
 class VisualBertPreTrainingHeads(nn.Module):
     def __init__(self, config):
         super().__init__()
@@ -784,20 +778,15 @@ class VisualBertPreTrainingHeads(nn.Module):
 
 
 class VisualBertPreTrainedModel(PreTrainedModel):
-    """
-    An abstract class to handle weights initialization and a simple interface for downloading and loading pretrained
-    models.
-    """
 
     config_class = VisualBertConfig
     base_model_prefix = "visual_bert"
     supports_gradient_checkpointing = True
 
     def _init_weights(self, module):
-        """Initialize the weights"""
         if isinstance(module, (nn.Linear, nn.Embedding)):
-            # Slightly different from the TF version which uses truncated_normal for initialization
-            # cf https://github.com/pytorch/pytorch/pull/5617
+
+
             module.weight.data.normal_(mean=0.0, std=self.config.initializer_range)
 
         elif isinstance(module, nn.LayerNorm):
@@ -813,30 +802,6 @@ class VisualBertPreTrainedModel(PreTrainedModel):
 
 @dataclass
 class VisualBertForPreTrainingOutput(ModelOutput):
-    """
-    Output type of [`VisualBertForPreTraining`].
-
-    Args:
-        loss (*optional*, returned when `labels` is provided, `torch.FloatTensor` of shape `(1,)`):
-            Total loss as the sum of the masked language modeling loss and the sentence-image prediction
-            (classification) loss.
-        prediction_logits (`torch.FloatTensor` of shape `(batch_size, sequence_length, config.vocab_size)`):
-            Prediction scores of the language modeling head (scores for each vocabulary token before SoftMax).
-        seq_relationship_logits (`torch.FloatTensor` of shape `(batch_size, 2)`):
-            Prediction scores of the sentence-image prediction (classification) head (scores of True/False continuation
-            before SoftMax).
-        hidden_states (`tuple(torch.FloatTensor)`, *optional*, returned when `output_hidden_states=True` is passed or when `config.output_hidden_states=True`):
-            Tuple of `torch.FloatTensor` (one for the output of the embeddings + one for the output of each layer) of
-            shape `(batch_size, sequence_length, hidden_size)`.
-
-            Hidden-states of the model at the output of each layer plus the initial embedding outputs.
-        attentions (`tuple(torch.FloatTensor)`, *optional*, returned when `output_attentions=True` is passed or when `config.output_attentions=True`):
-            Tuple of `torch.FloatTensor` (one for each layer) of shape `(batch_size, num_heads, sequence_length,
-            sequence_length)`.
-
-            Attentions weights after the attention softmax, used to compute the weighted average in the self-attention
-            heads.
-    """
 
     loss: Optional[torch.FloatTensor] = None
     prediction_logits: torch.FloatTensor = None
@@ -845,102 +810,16 @@ class VisualBertForPreTrainingOutput(ModelOutput):
     attentions: Optional[Tuple[torch.FloatTensor]] = None
 
 
-VISUAL_BERT_START_DOCSTRING = r"""
-    This model inherits from [`PreTrainedModel`]. Check the superclass documentation for the generic methods the
-    library implements for all its model (such as downloading or saving, resizing the input embeddings, pruning heads
-    etc.)
+VISUAL_BERT_START_DOCSTRING = ""
 
-    This model is also a PyTorch [torch.nn.Module](https://pytorch.org/docs/stable/nn.html#torch.nn.Module) subclass.
-    Use it as a regular PyTorch Module and refer to the PyTorch documentation for all matter related to general usage
-    and behavior.
-
-    Parameters:
-        config ([`VisualBertConfig`]): Model configuration class with all the parameters of the model.
-            Initializing with a config file does not load the weights associated with the model, only the
-            configuration. Check out the [`~PreTrainedModel.from_pretrained`] method to load the model weights.
-"""
-
-VISUAL_BERT_INPUTS_DOCSTRING = r"""
-    Args:
-        input_ids (`torch.LongTensor` of shape `({0})`):
-            Indices of input sequence tokens in the vocabulary.
-
-            Indices can be obtained using [`AutoTokenizer`]. See [`PreTrainedTokenizer.encode`] and
-            [`PreTrainedTokenizer.__call__`] for details.
-
-            [What are input IDs?](../glossary#input-ids)
-        attention_mask (`torch.FloatTensor` of shape `({0})`, *optional*):
-            Mask to avoid performing attention on padding token indices. Mask values selected in `[0, 1]`:
-
-            - 1 for tokens that are **not masked**,
-            - 0 for tokens that are **masked**.
-
-            [What are attention masks?](../glossary#attention-mask)
-        token_type_ids (`torch.LongTensor` of shape `({0})`, *optional*):
-            Segment token indices to indicate first and second portions of the inputs. Indices are selected in `[0,
-            1]`:
-
-            - 0 corresponds to a *sentence A* token,
-            - 1 corresponds to a *sentence B* token.
-
-            [What are token type IDs?](../glossary#token-type-ids)
-        position_ids (`torch.LongTensor` of shape `({0})`, *optional*):
-            Indices of positions of each input sequence tokens in the position embeddings. Selected in the range `[0,
-            config.max_position_embeddings - 1]`.
-
-            [What are position IDs?](../glossary#position-ids)
-        head_mask (`torch.FloatTensor` of shape `(num_heads,)` or `(num_layers, num_heads)`, *optional*):
-            Mask to nullify selected heads of the self-attention modules. Mask values selected in `[0, 1]`:
-
-            - 1 indicates the head is **not masked**,
-            - 0 indicates the head is **masked**.
-
-        inputs_embeds (`torch.FloatTensor` of shape `({0}, hidden_size)`, *optional*):
-            Optionally, instead of passing `input_ids` you can choose to directly pass an embedded representation. This
-            is useful if you want more control over how to convert `input_ids` indices into associated vectors than the
-            model's internal embedding lookup matrix.
-
-        visual_embeds (`torch.FloatTensor` of shape `(batch_size, visual_seq_length, visual_embedding_dim)`, *optional*):
-            The embedded representation of the visual inputs, generally derived using using an object detector.
-
-        visual_attention_mask (`torch.FloatTensor` of shape `(batch_size, visual_seq_length)`, *optional*):
-            Mask to avoid performing attention on visual embeddings. Mask values selected in `[0, 1]`:
-
-            - 1 for tokens that are **not masked**,
-            - 0 for tokens that are **masked**.
-
-            [What are attention masks?](../glossary#attention-mask)
-        visual_token_type_ids (`torch.LongTensor` of shape `(batch_size, visual_seq_length)`, *optional*):
-            Segment token indices to indicate different portions of the visual embeds.
-
-            [What are token type IDs?](../glossary#token-type-ids) The authors of VisualBERT set the
-            *visual_token_type_ids* to *1* for all tokens.
-
-        image_text_alignment (`torch.LongTensor` of shape `(batch_size, visual_seq_length, alignment_number)`, *optional*):
-            Image-Text alignment uses to decide the position IDs of the visual embeddings.
-
-        output_attentions (`bool`, *optional*):
-            Whether or not to return the attentions tensors of all attention layers. See `attentions` under returned
-            tensors for more detail.
-        output_hidden_states (`bool`, *optional*):
-            Whether or not to return the hidden states of all layers. See `hidden_states` under returned tensors for
-            more detail.
-        return_dict (`bool`, *optional*):
-            Whether or not to return a [`~utils.ModelOutput`] instead of a plain tuple.
-"""
+VISUAL_BERT_INPUTS_DOCSTRING = ""
 
 
 @add_start_docstrings(
-    "The bare VisualBert Model transformer outputting raw hidden-states without any specific head on top.",
+    "",
     VISUAL_BERT_START_DOCSTRING,
 )
 class VisualBertModel(VisualBertPreTrainedModel):
-    """
-
-    The model can behave as an encoder (with only self-attention) following the architecture described in [Attention is
-    all you need](https://arxiv.org/abs/1706.03762) by Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit,
-    Llion Jones, Aidan N. Gomez, Lukasz Kaiser and Illia Polosukhin.
-    """
 
     def __init__(self, config, add_pooling_layer=True):
         super().__init__(config)
@@ -956,7 +835,7 @@ class VisualBertModel(VisualBertPreTrainedModel):
         if self.bypass_transformer:
             self.additional_layer = VisualBertLayer(config)
 
-        # Initialize weights and apply final processing
+
         self.post_init()
 
     def get_input_embeddings(self):
@@ -966,10 +845,6 @@ class VisualBertModel(VisualBertPreTrainedModel):
         self.embeddings.word_embeddings = value
 
     def _prune_heads(self, heads_to_prune):
-        """
-        Prunes heads of the model. heads_to_prune: dict of {layer_num: list of heads to prune in this layer} See base
-        class PreTrainedModel
-        """
         for layer, heads in heads_to_prune.items():
             self.encoder.layer[layer].attention.prune_heads(heads)
 
@@ -995,37 +870,6 @@ class VisualBertModel(VisualBertPreTrainedModel):
         output_hidden_states: Optional[bool] = None,
         return_dict: Optional[bool] = None,
     ) -> Union[Tuple[torch.Tensor], BaseModelOutputWithPooling]:
-        r"""
-
-        Returns:
-
-        Example:
-
-        ```python
-        # Assumption: *get_visual_embeddings(image)* gets the visual embeddings of the image.
-        from transformers import AutoTokenizer, VisualBertModel
-        import torch
-
-        tokenizer = AutoTokenizer.from_pretrained("bert-base-uncased")
-        model = VisualBertModel.from_pretrained("uclanlp/visualbert-vqa-coco-pre")
-
-        inputs = tokenizer("The capital of France is Paris.", return_tensors="pt")
-        visual_embeds = get_visual_embeddings(image).unsqueeze(0)
-        visual_token_type_ids = torch.ones(visual_embeds.shape[:-1], dtype=torch.long)
-        visual_attention_mask = torch.ones(visual_embeds.shape[:-1], dtype=torch.float)
-
-        inputs.update(
-            {
-                "visual_embeds": visual_embeds,
-                "visual_token_type_ids": visual_token_type_ids,
-                "visual_attention_mask": visual_attention_mask,
-            }
-        )
-
-        outputs = model(**inputs)
-
-        last_hidden_states = outputs.last_hidden_state
-        ```"""
 
         output_attentions = (
             output_attentions
@@ -1046,7 +890,7 @@ class VisualBertModel(VisualBertPreTrainedModel):
                 "You cannot specify both input_ids and inputs_embeds at the same time"
             )
         elif input_ids is not None:
-            # self.warn_if_padding_and_no_attention_mask(input_ids, attention_mask)
+
             input_shape = input_ids.size()
         elif inputs_embeds is not None:
             input_shape = inputs_embeds.size()[:-1]
@@ -1065,8 +909,8 @@ class VisualBertModel(VisualBertPreTrainedModel):
         if visual_embeds is not None and visual_attention_mask is None:
             visual_attention_mask = torch.ones(visual_input_shape, device=device)
 
-        # We can provide a self-attention mask of dimensions [batch_size, from_seq_length, to_seq_length]
-        # ourselves in which case we just need to make it broadcastable to all heads.
+
+
         if visual_embeds is not None:
             combined_attention_mask = torch.cat(
                 (attention_mask, visual_attention_mask), dim=-1
@@ -1080,11 +924,11 @@ class VisualBertModel(VisualBertPreTrainedModel):
                 attention_mask, (batch_size, input_shape)
             )
 
-        # Prepare head mask if needed
-        # 1.0 in head_mask indicate we keep the head
-        # attention_probs has shape bsz x n_heads x N x N
-        # input head_mask has shape [num_heads] or [num_hidden_layers x num_heads]
-        # and head_mask is converted to shape [num_hidden_layers x batch x num_heads x seq_length x seq_length]
+
+
+
+
+
         head_mask = self.get_head_mask(head_mask, self.config.num_hidden_layers)
 
         embedding_output = self.embeddings(
@@ -1151,10 +995,7 @@ class VisualBertModel(VisualBertPreTrainedModel):
 
 
 @add_start_docstrings(
-    """
-    VisualBert Model with two heads on top as done during the pretraining: a `masked language modeling` head and a
-    `sentence-image prediction (classification)` head.
-    """,
+    "",
     VISUAL_BERT_START_DOCSTRING,
 )
 class VisualBertForPreTraining(VisualBertPreTrainedModel):
@@ -1169,7 +1010,7 @@ class VisualBertForPreTraining(VisualBertPreTrainedModel):
         self.visual_bert = VisualBertModel(config)
         self.cls = VisualBertPreTrainingHeads(config)
 
-        # Initialize weights and apply final processing
+
         self.post_init()
 
     def get_output_embeddings(self):
@@ -1202,53 +1043,6 @@ class VisualBertForPreTraining(VisualBertPreTrainedModel):
         labels: Optional[torch.LongTensor] = None,
         sentence_image_labels: Optional[torch.LongTensor] = None,
     ) -> Union[Tuple[torch.Tensor], VisualBertForPreTrainingOutput]:
-        r"""
-        labels (`torch.LongTensor` of shape `(batch_size, total_sequence_length)`, *optional*):
-            Labels for computing the masked language modeling loss. Indices should be in `[-100, 0, ...,
-            config.vocab_size]` (see `input_ids` docstring) Tokens with indices set to `-100` are ignored (masked), the
-            loss is only computed for the tokens with labels in `[0, ..., config.vocab_size]`
-        sentence_image_labels (`torch.LongTensor` of shape `(batch_size,)`, *optional*):
-            Labels for computing the sentence-image prediction (classification) loss. Input should be a sequence pair
-            (see `input_ids` docstring) Indices should be in `[0, 1]`:
-
-            - 0 indicates sequence B is a matching pair of sequence A for the given image,
-            - 1 indicates sequence B is a random sequence w.r.t A for the given image.
-
-        Returns:
-
-        Example:
-
-        ```python
-        # Assumption: *get_visual_embeddings(image)* gets the visual embeddings of the image in the batch.
-        from transformers import AutoTokenizer, VisualBertForPreTraining
-
-        tokenizer = AutoTokenizer.from_pretrained("bert-base-uncased")
-        model = VisualBertForPreTraining.from_pretrained("uclanlp/visualbert-vqa-coco-pre")
-
-        inputs = tokenizer("The capital of France is [MASK].", return_tensors="pt")
-        visual_embeds = get_visual_embeddings(image).unsqueeze(0)
-        visual_token_type_ids = torch.ones(visual_embeds.shape[:-1], dtype=torch.long)
-        visual_attention_mask = torch.ones(visual_embeds.shape[:-1], dtype=torch.float)
-
-        inputs.update(
-            {
-                "visual_embeds": visual_embeds,
-                "visual_token_type_ids": visual_token_type_ids,
-                "visual_attention_mask": visual_attention_mask,
-            }
-        )
-        max_length = inputs["input_ids"].shape[-1] + visual_embeds.shape[-2]
-        labels = tokenizer(
-            "The capital of France is Paris.", return_tensors="pt", padding="max_length", max_length=max_length
-        )["input_ids"]
-        sentence_image_labels = torch.tensor(1).unsqueeze(0)  # Batch_size
-
-
-        outputs = model(**inputs, labels=labels, sentence_image_labels=sentence_image_labels)
-        loss = outputs.loss
-        prediction_logits = outputs.prediction_logits
-        seq_relationship_logits = outputs.seq_relationship_logits
-        ```"""
         return_dict = (
             return_dict if return_dict is not None else self.config.use_return_dict
         )
@@ -1319,10 +1113,7 @@ class VisualBertForPreTraining(VisualBertPreTrainedModel):
 
 
 @add_start_docstrings(
-    """
-    VisualBert Model with a multiple choice classification head on top (a linear layer on top of the pooled output and
-    a softmax) e.g. for VCR tasks.
-    """,
+    "",
     VISUAL_BERT_START_DOCSTRING,
 )
 class VisualBertForMultipleChoice(VisualBertPreTrainedModel):
@@ -1333,7 +1124,7 @@ class VisualBertForMultipleChoice(VisualBertPreTrainedModel):
         self.dropout = nn.Dropout(config.hidden_dropout_prob)
         self.cls = nn.Linear(config.hidden_size, 1)
 
-        # Initialize weights and apply final processing
+
         self.post_init()
 
     @add_start_docstrings_to_model_forward(
@@ -1359,52 +1150,6 @@ class VisualBertForMultipleChoice(VisualBertPreTrainedModel):
         return_dict: Optional[bool] = None,
         labels: Optional[torch.LongTensor] = None,
     ) -> Union[Tuple[torch.Tensor], MultipleChoiceModelOutput]:
-        r"""
-        labels (`torch.LongTensor` of shape `(batch_size,)`, *optional*):
-            Labels for computing the multiple choice classification loss. Indices should be in `[0, ...,
-            num_choices-1]` where `num_choices` is the size of the second dimension of the input tensors. (See
-            `input_ids` above)
-
-        Returns:
-
-        Example:
-
-        ```python
-        # Assumption: *get_visual_embeddings(image)* gets the visual embeddings of the image in the batch.
-        from transformers import AutoTokenizer, VisualBertForMultipleChoice
-        import torch
-
-        tokenizer = AutoTokenizer.from_pretrained("bert-base-uncased")
-        model = VisualBertForMultipleChoice.from_pretrained("uclanlp/visualbert-vcr")
-
-        prompt = "In Italy, pizza served in formal settings, such as at a restaurant, is presented unsliced."
-        choice0 = "It is eaten with a fork and a knife."
-        choice1 = "It is eaten while held in the hand."
-
-        visual_embeds = get_visual_embeddings(image)
-        # (batch_size, num_choices, visual_seq_length, visual_embedding_dim)
-        visual_embeds = visual_embeds.expand(1, 2, *visual_embeds.shape)
-        visual_token_type_ids = torch.ones(visual_embeds.shape[:-1], dtype=torch.long)
-        visual_attention_mask = torch.ones(visual_embeds.shape[:-1], dtype=torch.float)
-
-        labels = torch.tensor(0).unsqueeze(0)  # choice0 is correct (according to Wikipedia ;)), batch size 1
-
-        encoding = tokenizer([[prompt, prompt], [choice0, choice1]], return_tensors="pt", padding=True)
-        # batch size is 1
-        inputs_dict = {k: v.unsqueeze(0) for k, v in encoding.items()}
-        inputs_dict.update(
-            {
-                "visual_embeds": visual_embeds,
-                "visual_attention_mask": visual_attention_mask,
-                "visual_token_type_ids": visual_token_type_ids,
-                "labels": labels,
-            }
-        )
-        outputs = model(**inputs_dict)
-
-        loss = outputs.loss
-        logits = outputs.logits
-        ```"""
         return_dict = (
             return_dict if return_dict is not None else self.config.use_return_dict
         )
@@ -1492,10 +1237,7 @@ class VisualBertForMultipleChoice(VisualBertPreTrainedModel):
 
 
 @add_start_docstrings(
-    """
-    VisualBert Model with a classification/regression head on top (a dropout and a linear layer on top of the pooled
-    output) for VQA.
-    """,
+    "",
     VISUAL_BERT_START_DOCSTRING,
 )
 class VisualBertForQuestionAnswering(VisualBertPreTrainedModel):
@@ -1507,7 +1249,7 @@ class VisualBertForQuestionAnswering(VisualBertPreTrainedModel):
         self.dropout = nn.Dropout(config.hidden_dropout_prob)
         self.cls = nn.Linear(config.hidden_size, config.num_labels)
 
-        # Initialize weights and apply final processing
+
         self.post_init()
 
     @add_start_docstrings_to_model_forward(
@@ -1533,49 +1275,12 @@ class VisualBertForQuestionAnswering(VisualBertPreTrainedModel):
         return_dict: Optional[bool] = None,
         labels: Optional[torch.LongTensor] = None,
     ) -> Union[Tuple[torch.Tensor], SequenceClassifierOutput]:
-        r"""
-        labels (`torch.LongTensor` of shape `(batch_size, total_sequence_length)`, *optional*):
-            Labels for computing the sequence classification/regression loss. Indices should be in `[0, ...,
-            config.num_labels - 1]`. A KLDivLoss is computed between the labels and the returned logits.
-
-        Returns:
-
-        Example:
-
-        ```python
-        # Assumption: *get_visual_embeddings(image)* gets the visual embeddings of the image in the batch.
-        from transformers import AutoTokenizer, VisualBertForQuestionAnswering
-        import torch
-
-        tokenizer = AutoTokenizer.from_pretrained("bert-base-uncased")
-        model = VisualBertForQuestionAnswering.from_pretrained("uclanlp/visualbert-vqa")
-
-        text = "Who is eating the apple?"
-        inputs = tokenizer(text, return_tensors="pt")
-        visual_embeds = get_visual_embeddings(image).unsqueeze(0)
-        visual_token_type_ids = torch.ones(visual_embeds.shape[:-1], dtype=torch.long)
-        visual_attention_mask = torch.ones(visual_embeds.shape[:-1], dtype=torch.float)
-
-        inputs.update(
-            {
-                "visual_embeds": visual_embeds,
-                "visual_token_type_ids": visual_token_type_ids,
-                "visual_attention_mask": visual_attention_mask,
-            }
-        )
-
-        labels = torch.tensor([[0.0, 1.0]]).unsqueeze(0)  # Batch size 1, Num labels 2
-
-        outputs = model(**inputs, labels=labels)
-        loss = outputs.loss
-        scores = outputs.logits
-        ```"""
         return_dict = (
             return_dict if return_dict is not None else self.config.use_return_dict
         )
 
-        # Get the index of the last text token
-        index_to_gather = attention_mask.sum(1) - 2  # as in original code
+
+        index_to_gather = attention_mask.sum(1) - 2
 
         outputs = self.visual_bert(
             input_ids,
@@ -1595,7 +1300,7 @@ class VisualBertForQuestionAnswering(VisualBertPreTrainedModel):
 
         sequence_output = outputs[0]
 
-        # TO-CHECK: From the original code
+
         index_to_gather = (
             index_to_gather.unsqueeze(-1)
             .unsqueeze(-1)
@@ -1626,10 +1331,7 @@ class VisualBertForQuestionAnswering(VisualBertPreTrainedModel):
 
 
 @add_start_docstrings(
-    """
-    VisualBert Model with a sequence classification head on top (a dropout and a linear layer on top of the pooled
-    output) for Visual Reasoning e.g. for NLVR task.
-    """,
+    "",
     VISUAL_BERT_START_DOCSTRING,
 )
 class VisualBertForVisualReasoning(VisualBertPreTrainedModel):
@@ -1639,9 +1341,9 @@ class VisualBertForVisualReasoning(VisualBertPreTrainedModel):
 
         self.visual_bert = VisualBertModel(config)
         self.dropout = nn.Dropout(config.hidden_dropout_prob)
-        self.cls = nn.Linear(config.hidden_size, config.num_labels)  # 2
+        self.cls = nn.Linear(config.hidden_size, config.num_labels)
 
-        # Initialize weights and apply final processing
+
         self.post_init()
 
     @add_start_docstrings_to_model_forward(
@@ -1667,43 +1369,6 @@ class VisualBertForVisualReasoning(VisualBertPreTrainedModel):
         return_dict: Optional[bool] = None,
         labels: Optional[torch.LongTensor] = None,
     ) -> Union[Tuple[torch.Tensor], SequenceClassifierOutput]:
-        r"""
-        labels (`torch.LongTensor` of shape `(batch_size,)`, *optional*):
-            Labels for computing the sequence classification/regression loss. Indices should be in `[0, ...,
-            config.num_labels - 1]`. A classification loss is computed (Cross-Entropy) against these labels.
-
-        Returns:
-
-        Example:
-
-        ```python
-        # Assumption: *get_visual_embeddings(image)* gets the visual embeddings of the image in the batch.
-        from transformers import AutoTokenizer, VisualBertForVisualReasoning
-        import torch
-
-        tokenizer = AutoTokenizer.from_pretrained("bert-base-uncased")
-        model = VisualBertForVisualReasoning.from_pretrained("uclanlp/visualbert-nlvr2")
-
-        text = "Who is eating the apple?"
-        inputs = tokenizer(text, return_tensors="pt")
-        visual_embeds = get_visual_embeddings(image).unsqueeze(0)
-        visual_token_type_ids = torch.ones(visual_embeds.shape[:-1], dtype=torch.long)
-        visual_attention_mask = torch.ones(visual_embeds.shape[:-1], dtype=torch.float)
-
-        inputs.update(
-            {
-                "visual_embeds": visual_embeds,
-                "visual_token_type_ids": visual_token_type_ids,
-                "visual_attention_mask": visual_attention_mask,
-            }
-        )
-
-        labels = torch.tensor(1).unsqueeze(0)  # Batch size 1, Num choices 2
-
-        outputs = model(**inputs, labels=labels)
-        loss = outputs.loss
-        scores = outputs.logits
-        ```"""
         return_dict = (
             return_dict if return_dict is not None else self.config.use_return_dict
         )
@@ -1724,7 +1389,7 @@ class VisualBertForVisualReasoning(VisualBertPreTrainedModel):
             return_dict=return_dict,
         )
 
-        # sequence_output = outputs[0]
+
         pooled_output = outputs[1]
         pooled_output = self.dropout(pooled_output)
         logits = self.cls(pooled_output)
@@ -1755,7 +1420,7 @@ class VisualBertRegionToPhraseAttention(nn.Module):
                 f"The hidden size ({config.hidden_size}) is not a multiple of the number of attention "
                 f"heads ({config.num_attention_heads})"
             )
-        self.num_attention_heads = 1  # config.num_attention_heads
+        self.num_attention_heads = 1
         self.attention_head_size = int(config.hidden_size / config.num_attention_heads)
         self.all_head_size = self.num_attention_heads * self.attention_head_size
 
@@ -1795,10 +1460,7 @@ class VisualBertRegionToPhraseAttention(nn.Module):
 
 
 @add_start_docstrings(
-    """
-    VisualBert Model with a Masked Language Modeling head and an attention layer on top for Region-to-Phrase Alignment
-    e.g. for Flickr30 Entities task.
-    """,
+    "",
     VISUAL_BERT_START_DOCSTRING,
 )
 class VisualBertForRegionToPhraseAlignment(VisualBertPreTrainedModel):
@@ -1812,7 +1474,7 @@ class VisualBertForRegionToPhraseAlignment(VisualBertPreTrainedModel):
         self.cls = VisualBertPreTrainingHeads(config)
         self.attention = VisualBertRegionToPhraseAttention(config)
 
-        # Initialize weights and apply final processing
+
         self.post_init()
 
     @add_start_docstrings_to_model_forward(
@@ -1839,50 +1501,6 @@ class VisualBertForRegionToPhraseAlignment(VisualBertPreTrainedModel):
         region_to_phrase_position: Optional[torch.LongTensor] = None,
         labels: Optional[torch.LongTensor] = None,
     ) -> Union[Tuple[torch.Tensor], SequenceClassifierOutput]:
-        r"""
-        region_to_phrase_position (`torch.LongTensor` of shape `(batch_size, total_sequence_length)`, *optional*):
-            The positions depicting the position of the image embedding corresponding to the textual tokens.
-
-        labels (`torch.LongTensor` of shape `(batch_size, total_sequence_length, visual_sequence_length)`, *optional*):
-            Labels for computing the masked language modeling loss. KLDivLoss is computed against these labels and the
-            outputs from the attention layer.
-
-        Returns:
-
-        Example:
-
-        ```python
-        # Assumption: *get_visual_embeddings(image)* gets the visual embeddings of the image in the batch.
-        from transformers import AutoTokenizer, VisualBertForRegionToPhraseAlignment
-        import torch
-
-        tokenizer = AutoTokenizer.from_pretrained("bert-base-uncased")
-        model = VisualBertForRegionToPhraseAlignment.from_pretrained("uclanlp/visualbert-vqa-coco-pre")
-
-        text = "Who is eating the apple?"
-        inputs = tokenizer(text, return_tensors="pt")
-        visual_embeds = get_visual_embeddings(image).unsqueeze(0)
-        visual_token_type_ids = torch.ones(visual_embeds.shape[:-1], dtype=torch.long)
-        visual_attention_mask = torch.ones(visual_embeds.shape[:-1], dtype=torch.float)
-        region_to_phrase_position = torch.ones((1, inputs["input_ids"].shape[-1] + visual_embeds.shape[-2]))
-
-        inputs.update(
-            {
-                "region_to_phrase_position": region_to_phrase_position,
-                "visual_embeds": visual_embeds,
-                "visual_token_type_ids": visual_token_type_ids,
-                "visual_attention_mask": visual_attention_mask,
-            }
-        )
-
-        labels = torch.ones(
-            (1, inputs["input_ids"].shape[-1] + visual_embeds.shape[-2], visual_embeds.shape[-2])
-        )  # Batch size 1
-
-        outputs = model(**inputs, labels=labels)
-        loss = outputs.loss
-        scores = outputs.logits
-        ```"""
         if region_to_phrase_position is None:
             raise ValueError(
                 "`region_to_phrase_position` should not be None when using Flickr Model."
@@ -1912,12 +1530,12 @@ class VisualBertForRegionToPhraseAlignment(VisualBertPreTrainedModel):
 
         region_to_phrase_position_mask = (region_to_phrase_position != -1).long()
 
-        # Make the -1 become 0
+
         region_to_phrase_position = (
             region_to_phrase_position * region_to_phrase_position_mask
         )
 
-        # Selected_positions = batch x selected position x dim
+
         expanded_region_to_phrase_positions = region_to_phrase_position.unsqueeze(
             2
         ).expand(
@@ -1929,8 +1547,8 @@ class VisualBertForRegionToPhraseAlignment(VisualBertPreTrainedModel):
             1, expanded_region_to_phrase_positions
         )
 
-        # Visual Features = batch x visual_feature_length x dim
-        # This will need separate image and visual masks.
+
+
         visual_features = sequence_output[:, attention_mask.size(1) :]
 
         if visual_features.size(1) != visual_attention_mask.size(1):
@@ -1946,9 +1564,9 @@ class VisualBertForRegionToPhraseAlignment(VisualBertPreTrainedModel):
         loss = None
 
         if labels is not None:
-            # scores = batch x selected position x visual_feature
-            # scores = selected_positions.bmm(visual_features.transpose(1,2))
-            # label = batch x selected_postion x needed position
+
+
+
             loss_fct = KLDivLoss(reduction="batchmean")
             log_softmax = LogSoftmax(dim=-1)
             scores = log_softmax(logits)

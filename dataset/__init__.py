@@ -15,11 +15,11 @@ def create_dataset(dataset, config):
         (0.26862954, 0.26130258, 0.27577711))
 
     train_transform = transforms.Compose([
-        # transforms.RandomResizedCrop(config['dataset']['image_res'], scale=(0.5, 1.0), interpolation=Image.BICUBIC),
+
         transforms.Resize((224, 224), interpolation=Image.BICUBIC),
         transforms.RandomHorizontalFlip(),
-        # RandomAugment(2, 7, isPIL=True, augs=['Identity', 'AutoContrast', 'Equalize', 'Brightness', 'Sharpness',
-        #                                       'ShearX', 'ShearY', 'TranslateX', 'TranslateY', 'Rotate']),
+
+
         RandomAugment(2, 7, isPIL=True, augs=['Identity', 'Contrast', 'Equalize', 'Brightness', 'Sharpness',
                                               'ShearX', 'ShearY', 'TranslateX', 'TranslateY', 'Rotate']),
         transforms.ToTensor(),
@@ -30,27 +30,27 @@ def create_dataset(dataset, config):
         transforms.ToTensor(),
         normalize,
     ])
-    # pdb.set_trace()
+
 
     if dataset == 'SSGVQA':
-        # train_dataset = SSGVQA_dataset(config['dataset']['train_QA'],
-        #                                    train_transform,
-        #                                    config['dataset']['img_root'],
-        #                                    config['dataset']['box_root'],
-        #                                    is_train=True
-        #                                    )
-        # val_dataset = SSGVQA_dataset(config['dataset']['val_QA'],
-        #                                   test_transform,
-        #                                   config['dataset']['img_root'],
-        #                                   config['dataset']['box_root'],
-        #                                   is_train=False
-        #                                   )
-        # test_dataset = SSGVQA_dataset(config['dataset']['test_QA'],
-        #                                         test_transform,
-        #                                         config['dataset']['img_root'],
-        #                                         config['dataset']['box_root'],
-        #                                         is_train=False
-        #                                         )
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
         train_dataset = SSGVQA_dataset(config['dataset']['train_QA'],
                                        config['dataset']['train_hdf'],
@@ -94,12 +94,12 @@ def SSGvqa_collate_fn(batch):
     labels = []
 
     for item in batch:
-        global_feats.append(item[0])  # 全局特征
-        local_feats.append(item[1])  # 局部特征
-        questions.append(item[2])  # 问题（字符串）
-        labels.append(item[3])  # 标签
+        global_feats.append(item[0])
+        local_feats.append(item[1])
+        questions.append(item[2])
+        labels.append(item[3])
 
-    # 将特征转为 Tensor，问题保留为列表（字符串）
+
     global_feats = torch.stack(global_feats)
     local_feats = torch.stack(local_feats)
     labels = torch.tensor(labels, dtype=torch.long)

@@ -1,10 +1,3 @@
-"""
-Project: RaHF
------
-Anonymous code release for peer review.
-
-==> output: resnet visual feature vectors + scene-aware vectors
-"""
 import os
 import sys
 import h5py
@@ -31,7 +24,7 @@ class FeatureExtractor(nn.Module):
         self,
     ):
         super(FeatureExtractor, self).__init__()
-        # visual feature extraction
+
         self.img_feature_extractor = models.resnet18(pretrained=True)
         self.img_feature_extractor = torch.nn.Sequential(
             *(list(self.img_feature_extractor.children())[:-2])
@@ -44,26 +37,22 @@ class FeatureExtractor(nn.Module):
             return final_outputs
 
         outputs = self.img_feature_extractor(img)
-        # outputs = roi_pool(outputs, boxes, spatial_scale=0.031, output_size=1).squeeze(-1).squeeze(-1)
-        "使用 ROI Align 操作从图像特征中提取与目标框位置对应的局部特征==>1*512(1*dim)"
+
         outputs = (
             roi_align(outputs, boxes, spatial_scale=0.031, output_size=1)
             .squeeze(-1)
             .squeeze(-1)
         )
-        "据此推断图像大小860*480  高度480，宽度860"
         boxes_norm = torch.FloatTensor(
             [[i[0] / 860, i[1] / 480, i[2] / 860, i[3] / 480] for i in boxes[0]]
         ).cuda()
-        "530: (14 + 4 + 512)   [classes, boxes_norm, outputs]"
         outputs = torch.cat([classes, boxes_norm, outputs], 1)
         padd_outputs = torch.zeros((self.max_bbox - len(outputs), 530)).cuda()
-        "==> 固定大小 [20, 530]"
         final_outputs = torch.cat([outputs, padd_outputs])
         return final_outputs
 
 
-# input data and IO folder location
+
 filenames = []
 seq = [
     "VID73",
@@ -113,7 +102,7 @@ seq = [
     "VID43",
 ]
 
-folder_head = "/media/camma/DATA/SurgicalVQA/CholecT50-challenge-train/data/"  # fill out with your your path
+folder_head = "/media/camma/DATA/SurgicalVQA/CholecT50-challenge-train/data/"
 
 txt_folder = "./dataset_construction/data/qa_txt/"
 folder_tail = "/*.txt"
@@ -129,32 +118,31 @@ for i in filenames:
     name = name.replace(txt_folder, folder_head)
     new_filenames.append(name)
 
-"高度480, 宽度860"
 transform = transforms.Compose(
     [
-        transforms.Resize((480, 860)),  # 240,430
+        transforms.Resize((480, 860)),
         transforms.ToTensor(),
         transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
     ]
 )
 
 
-# declare fearure extraction model
+
 feature_network = FeatureExtractor()
 
-# Set data parallel based on GPU
+
 num_gpu = torch.cuda.device_count()
 if num_gpu > 0:
     device_ids = np.arange(num_gpu).tolist()
     feature_network = nn.DataParallel(feature_network, device_ids=device_ids)
 
-# Use Cuda
+
 feature_network = feature_network.cuda()
 feature_network.eval()
 
 scene_graph_root = "./dataset_construction/data/scene_graph"
 
-# labels: 14个位置对应的label
+
 object_dict = {
     "abdominal_wall_cavity": 2,
     "cystic_duct": 5,
@@ -176,7 +164,7 @@ object_dict = {
 from tqdm import tqdm
 
 for img_loc in tqdm(new_filenames):
-    # get visual features
+
     VID = img_loc.split("/")[-2] + "_"
     frame_name = str(int(img_loc.split("/")[-1].replace(".png", ""))) + ".json"
     with open(os.path.join(scene_graph_root, VID + frame_name), "r") as f:
@@ -202,10 +190,10 @@ for img_loc in tqdm(new_filenames):
     img = torch.unsqueeze(img, 0)
     with torch.no_grad():
         visual_features = feature_network(img, boxes, classes)
-        # visual_features (L, D)
+
         visual_features = visual_features.data.cpu().numpy()
 
-    # save extracted features
+
     img_loc = img_loc.split("/")
     save_dir = os.path.join(
         "./dataset/roi_coord/" + img_loc[7], "vqa/img_features", "roi"
@@ -213,14 +201,14 @@ for img_loc in tqdm(new_filenames):
     if not os.path.exists(save_dir):
         os.makedirs(save_dir)
 
-    # save to file
+
     hdf5_file = h5py.File(
         os.path.join(save_dir, "{}.hdf5".format(img_loc[-1].split(".")[0])), "w"
     )
     print(os.path.join(save_dir, "{}.hdf5".format(img_loc[-1].split(".")[0])))
     hdf5_file.create_dataset("visual_features", data=visual_features)
     hdf5_file.close()
-    "根据SSGVQAClassification_full_roi_coord数据加载推断visual_features.shape: [20, 530]"
     print("save_dir: ", save_dir, " | visual_features: ", visual_features.shape)
+
 
 

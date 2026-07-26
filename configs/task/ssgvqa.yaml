@@ -1,11 +1,9 @@
 dataset:
-  # image_res: 1
-  name: 'SSGVQA'
-  # name: 'EndoVis'
+  name: 'EndoVis'
 
 run:
-  batch_size_train: 8
-  batch_size_test: 16
+  batch_size_train: 32
+  batch_size_test: 32
   num_workers: 8
   max_epochs: 50
   eos: '[SEP]'
@@ -19,19 +17,15 @@ run:
 model:
   checkpoint:
   Vision_encoder: {
-  name: 'ResNet50'
-  # name: 'ViT-base',
+  name: 'ConvNeXt-Large'
   }
   Text_encoder: {
   name: 'bert'
   }
   embed_dim: 512
-  top_k: 6
+  top_k: 4
   num_experts: 4
 
-  # num_class: 49
-  # num_class: 18
   num_class: 26
-
 
 

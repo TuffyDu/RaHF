@@ -10,9 +10,8 @@ dataset:
   test_hdf: "data/EndoVis/EndoVis17/End17_0324.h5"
 
 
-  # 扩增前num_class: 18
+
   num_class: 26
   max_words: 20
-  image_res: 512
-
+  image_res: 224
 

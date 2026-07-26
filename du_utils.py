@@ -12,7 +12,6 @@ import matplotlib.pyplot as plt
 
 
 def update_config(config):
-    "Dataset for Pretrain or MVQA"
     if config['dataset']['name'] == 'endovis':
         with open('configs/dataset/Endovis.yaml', 'r') as file:
             dataset_config = yaml.safe_load(file)
@@ -29,7 +28,6 @@ def update_config(config):
         with open('configs/dataset/EndoVis.yaml', 'r') as file:
             dataset_config = yaml.safe_load(file)
 
-    "Backbone for Text Encoder"
     if config['model']['Text_encoder']['name'] == 'biobert':
         with open('configs/biobert.yaml', 'r') as file:
             text_encoder_config = yaml.safe_load(file)
@@ -41,14 +39,14 @@ def update_config(config):
             text_encoder_config = yaml.safe_load(file)
 
 
-    # add dataset_config to config['dataset']
+
     config['dataset'].update(dataset_config.get('dataset', {}))
-    # config['model']['Vision_encoder'].update(vision_encoder_config.get('Vision_encoder', {}))
+
     config['model']['Text_encoder'].update(text_encoder_config.get('Text_encoder', {}))
     return config
 
 def make_csv(args, config):
-    # open CSV and write header
+
     with open(args.test_result_file, 'w', newline='') as csvfile:
         csv_writer = csv.writer(csvfile)
         if config['dataset']['name'] in ['endovis']:
@@ -59,7 +57,7 @@ def make_csv(args, config):
         elif config['dataset']['name'] in ['Mimic-cxr-diff']:
             test_cvs_header = ['epoch', 'BLEU1', 'BLEU2', 'BLEU3', 'BLEU4', 'ROUGE_L', 'CIDEr', 'METEOR']
         elif config['dataset']['name'] in ['SSGVQA', 'EndoVis']:
-            # test_cvs_header = ['epoch', 'Acc', 'mAcc', 'Recall', 'Precision', 'Fscore']
+
             test_cvs_header = ['epoch', 'Acc', 'Precision', 'Recall', 'Fscore']
 
         csv_writer.writerow(test_cvs_header)
@@ -91,8 +89,7 @@ def set_path(args, config):
         os.makedirs(args.root_images)
         os.makedirs(args.root_results)
 
-    "save config and args"
-    # make a dict, combine config with args.__dict__
+
     config_and_args = {**config, **args.__dict__}
     yaml.dump(config_and_args, open(os.path.join(args.root_configs, 'config.yaml'), 'w'))
 
@@ -113,29 +110,29 @@ def model_param(model):
 
 
 def plot_metric_with_highlights(df, metric, save_path):
-    # 提取指标值和对应的epoch
-    values = df[metric].values
-    epochs = df.index.values + 1  # 如果epoch从1开始
 
-    # 查找最大值及其对应的epoch
+    values = df[metric].values
+    epochs = df.index.values + 1
+
+
     best_value = values.max()
     best_epoch = epochs[values.argmax()]
 
     plt.figure(figsize=(10, 6))
     plt.plot(epochs, values, label=metric, linestyle='-')
 
-    # 高亮显示最大值，调整点的大小（s=100）并设置zorder以确保点在最前面显示
+
     plt.scatter(best_epoch, best_value, color='red', s=50, zorder=3)
-    # 调整文本的位置（例如，将文本稍微上移）
+
     plt.text(best_epoch, best_value + 0.02 * best_value, f'{best_value:.2f}', color='red', ha='center', va='bottom')
 
-    # plt.title(f'{metric} over Epochs')
+
     plt.xlabel('Epoch')
     plt.ylabel('Accuracy')
     plt.legend()
     plt.grid(True)
 
-    # 保存图表为SVG格式，以获得矢量图
+
     plt.savefig(f'{save_path}.svg', format='svg')
     plt.close()
 
@@ -143,7 +140,7 @@ def plot_metric_with_highlights(df, metric, save_path):
 def plot_all_metrics_with_highlights(df, save_path):
     plt.figure(figsize=(12, 8))
 
-    # 定义每个指标的颜色
+
     colors = {'total_acc': 'blue', 'closed_acc': 'green', 'open_acc': 'red'}
 
     for metric, color in colors.items():
@@ -152,21 +149,21 @@ def plot_all_metrics_with_highlights(df, save_path):
         best_value = values.max()
         best_epoch = epochs[values.argmax()]
 
-        # 绘制指标曲线
-        plt.plot(epochs, values, label=metric, linestyle='-', color=color)
-        # plt.plot(epochs, values, label=metric, marker=markers[metric], linestyle='-', color=color)
 
-        # 高亮显示最大值点
+        plt.plot(epochs, values, label=metric, linestyle='-', color=color)
+
+
+
         plt.scatter(best_epoch, best_value, color=color, s=50, zorder=3)
         plt.text(best_epoch, best_value + 0.02 * best_value, f'{best_value:.2f}', color=color, ha='center', va='bottom')
 
-    # plt.title('Metrics over Epochs')
+
     plt.xlabel('Epoch')
     plt.ylabel('Accuracy')
     plt.legend()
     plt.grid(True)
 
-    # 保存图表为SVG格式，以获得矢量图
+
     plt.savefig(f'{save_path}.svg', format='svg')
     plt.close()
 
@@ -195,9 +192,6 @@ def init_distributed_mode(args):
     setup_for_distributed(args.rank == 0)
 
 def setup_for_distributed(is_master):
-    """
-    This function disables printing when not in master process
-    """
     import builtins as __builtin__
     builtin_print = __builtin__.print
 

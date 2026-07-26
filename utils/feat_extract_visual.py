@@ -1,10 +1,3 @@
-"""
-Project: RaHF
------
-Anonymous code release for peer review.
-
---> resnet visual feature vectors
-"""
 import os
 import sys
 import h5py
@@ -26,7 +19,7 @@ from torchvision import models
 class FeatureExtractor(nn.Module):
     def __init__(self, patch_size=4):
         super(FeatureExtractor, self).__init__()
-        # visual feature extraction
+
         self.img_feature_extractor = models.resnet18(pretrained=True)
         self.img_feature_extractor = torch.nn.Sequential(
             *(list(self.img_feature_extractor.children())[:-2])
@@ -38,7 +31,7 @@ class FeatureExtractor(nn.Module):
         return outputs
 
 
-# input data and IO folder location
+
 filenames = []
 seq = [
     "1",
@@ -101,27 +94,27 @@ transform = transforms.Compose(
     ]
 )
 
-# arguments
+
 parser = argparse.ArgumentParser(description="feature extractor")
 parser.add_argument("--patch_size", type=int, default=1, help="")
 args = parser.parse_args()
 
 
-# declare fearure extraction model
+
 feature_network = FeatureExtractor(patch_size=args.patch_size)
 
-# Set data parallel based on GPU
+
 num_gpu = torch.cuda.device_count()
 if num_gpu > 0:
     device_ids = np.arange(num_gpu).tolist()
     feature_network = nn.DataParallel(feature_network, device_ids=device_ids)
 
-# Use Cuda
+
 feature_network = feature_network.cuda()
 feature_network.eval()
 
 for img_loc in new_filenames:
-    # get visual features
+
     print(img_loc)
     img = Image.open(img_loc)
     img = transform(img)
@@ -133,7 +126,7 @@ for img_loc in new_filenames:
         visual_features = visual_features.squeeze(0)
         visual_features = visual_features.data.cpu().numpy()
 
-    # save extracted features
+
     img_loc = img_loc.split("/")
     save_dir = "/" + os.path.join(
         img_loc[0],
@@ -150,7 +143,7 @@ for img_loc in new_filenames:
     if not os.path.exists(save_dir):
         os.makedirs(save_dir)
 
-    # save to file
+
     hdf5_file = h5py.File(
         os.path.join(save_dir, "{}.hdf5".format(img_loc[-1].split(".")[0])), "w"
     )

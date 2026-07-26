@@ -1,8 +1,3 @@
-"""
-Project: RaHF
------
-Anonymous code release for peer review.
-"""
 import torch as th
 import torch.nn.functional as F
 import torch.nn as nn
@@ -11,15 +6,14 @@ from torchvision import models as models_2d
 
 
 class Identity(nn.Module):
-    """Identity layer to replace last fully connected layer"""
 
     def forward(self, x):
         return x
 
 
-################################################################################
-# ResNet Family
-################################################################################
+
+
+
 import torch
 
 
@@ -69,9 +63,9 @@ resnet_dict = {
     "resnet_101": resnet_101,
 }
 
-################################################################################
-# DenseNet Family
-################################################################################
+
+
+
 
 
 def densenet_121(pretrained=True):
@@ -95,9 +89,9 @@ def densenet_169(pretrained=True):
     return model, feature_dims, None
 
 
-################################################################################
-# ResNextNet Family
-################################################################################
+
+
+
 
 
 def resnext_50(pretrained=True):
