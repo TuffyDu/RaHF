@@ -1,0 +1,18 @@
+dataset:
+  name: 'EndoVis'
+  train_QA: "data/EndoVis/EndoVis18/QA/train/"
+  val_QA: "data/EndoVis/EndoVis18/QA/val/"
+  test_QA: "data/EndoVis/EndoVis17/QA/"
+
+
+  train_hdf: "data/EndoVis/EndoVis18/images/train0324.h5"
+  val_hdf: "data/EndoVis/EndoVis18/images/val0324.h5"
+  test_hdf: "data/EndoVis/EndoVis17/End17_0324.h5"
+
+
+  # 扩增前num_class: 18
+  num_class: 26
+  max_words: 20
+  image_res: 512
+
+
